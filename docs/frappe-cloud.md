@@ -2,7 +2,7 @@
 
 **Not yet deployed to Frappe Cloud. Tested with a clean `bench get-app` install only.**
 
-Frappe Cloud installs custom apps from GitHub onto a private bench group. These steps follow its documented flow and still have to be confirmed on a real account.
+Frappe Cloud installs custom apps from GitHub onto a private bench group. I have not run these steps on a real account, so treat them as a plan to confirm.
 
 1. Create a private bench group on Version 16 and add ERPNext.
 2. Under Apps, choose to add an app from GitHub. Give Frappe Cloud access to this repository and select the `main` branch.
