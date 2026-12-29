@@ -1,0 +1,88 @@
+# Adapted from frappe_docker's pwd.yml (MIT). Single host, one site.
+x-app: &app
+  image: millrun:v16.64.1
+  restart: on-failure
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+services:
+  backend:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+
+  configurator:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        ls -1 apps > sites/apps.txt
+        bench set-config -g db_host db
+        bench set-config -gp db_port 3306
+        bench set-config -g redis_cache redis://redis-cache:6379
+        bench set-config -g redis_queue redis://redis-queue:6379
+        bench set-config -g redis_socketio redis://redis-queue:6379
+        bench set-config -gp socketio_port 9000
+
+  frontend:
+    <<: *app
+    depends_on: [backend, websocket]
+    command: nginx-entrypoint.sh
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: ${SITE:-millrun.localhost}
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+
+  worker:
+    <<: *app
+    command: bench worker --queue long,default,short
+
+  scheduler:
+    <<: *app
+    command: bench schedule
+
+  websocket:
+    <<: *app
+    command: node /home/frappe/frappe-bench/apps/frappe/socketio.js
+
+  db:
+    image: mariadb:11.8
+    restart: on-failure
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?run scripts/install.sh, it creates docker/.env}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  redis-cache:
+    image: redis:6.2-alpine
+
+  redis-queue:
+    image: redis:6.2-alpine
+    volumes:
+      - redis-queue:/data
+
+volumes:
+  sites:
+  logs:
+  db:
+  redis-queue:
