@@ -125,6 +125,13 @@ class TestOrderStory(IntegrationTestCase):
 		self.assertEqual(cards[2]["value"], 0)
 		self.assertGreater(fingerprint()["stock_value"], 0)
 
+	def test_stock_check_notices_a_wrong_balance(self):
+		bin_name = frappe.db.get_value("Bin", {"item_code": "BLT-M16", "warehouse": demo.STORES})
+		frappe.db.set_value("Bin", bin_name, "actual_qty", 1)
+		wrong = [r for r in execute()[1] if r.qty_difference]
+		self.assertEqual([r.item_code for r in wrong], ["BLT-M16"])
+		frappe.db.rollback()
+
 	def test_each_step_was_done_by_the_right_person(self):
 		for doctype, who in {
 			"Sales Order": "sales",

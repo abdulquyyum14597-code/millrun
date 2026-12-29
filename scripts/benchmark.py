@@ -24,14 +24,14 @@ ENV = dict(line.split("=", 1) for line in (ROOT / "docker/.env").read_text().spl
 URL = f"http://127.0.0.1:{ENV.get('HTTP_PORT', '8080')}"
 SPEED_LIMIT_MS, SAMPLES = 500, 50
 
-# (record type, action) -> demo users who may do it. Everyone else must be refused.
+# Record type -> demo users who may open one. Everyone else must be refused.
 MATRIX = {
-	("Sales Order", "read"): {"sales", "stores", "manager"},
-	("Purchase Order", "read"): {"buyer", "stores", "manager"},
-	("Work Order", "read"): {"planner", "stores", "operator", "manager"},
-	("Quality Inspection", "read"): {"quality", "manager"},
-	("Production Plan", "read"): {"planner", "manager"},
-	("Non Conformance", "read"): {"quality", "manager"},
+	"Sales Order": {"sales", "stores", "manager"},
+	"Purchase Order": {"buyer", "stores", "manager"},
+	"Work Order": {"planner", "stores", "operator", "manager"},
+	"Quality Inspection": {"quality", "manager"},
+	"Production Plan": {"planner", "manager"},
+	"Non Conformance": {"quality", "manager"},
 }
 USERS = ("sales", "planner", "buyer", "stores", "operator", "quality", "manager")
 results = []
@@ -97,9 +97,11 @@ def orders_and_links(manager):
 
 def permissions(clients, order):
 	wrong = []
-	for (doctype, _action), allowed in MATRIX.items():
+	for doctype, allowed in MATRIX.items():
+		listed = clients["manager"].call(f"/api/resource/{q(doctype)}?limit_page_length=1")[1]["data"]
+		record = f"/api/resource/{q(doctype)}/{q(listed[0]['name'])}"
 		for user in USERS:
-			status = clients[user].call(f"/api/resource/{q(doctype)}?limit_page_length=1")[0]
+			status = clients[user].call(record)[0]
 			if status != (200 if user in allowed else 403):
 				wrong.append(f"{user} on {doctype}: {status}")
 	total = len(MATRIX) * len(USERS)

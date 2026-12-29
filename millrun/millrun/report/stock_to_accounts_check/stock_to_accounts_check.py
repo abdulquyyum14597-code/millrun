@@ -33,22 +33,40 @@ def execute(filters=None):
 
 
 def item_rows():
-	rows = frappe.db.sql(
-		"""
-		select s.item_code, s.warehouse, s.qty ledger_qty, s.value ledger_value,
-			ifnull(b.actual_qty, 0) bin_qty, ifnull(b.stock_value, 0) bin_value
-		from (
-			select item_code, warehouse, sum(actual_qty) qty, sum(stock_value_difference) value
-			from `tabStock Ledger Entry` where is_cancelled = 0 group by item_code, warehouse
-		) s
-		left join `tabBin` b on b.item_code = s.item_code and b.warehouse = s.warehouse
-		order by s.warehouse, s.item_code
-		""",
-		as_dict=True,
-	)
-	for r in rows:
-		r.qty_difference = flt(r.ledger_qty - r.bin_qty, 3)
-		r.value_difference = flt(r.ledger_value - r.bin_value, 2)
+	# shortcut: reads the whole ledger, add a date filter with a stored opening balance past ~1M entries
+	ledger = {}
+	for e in frappe.get_all(
+		"Stock Ledger Entry",
+		{"is_cancelled": 0},
+		["item_code", "warehouse", "voucher_type", "actual_qty", "qty_after_transaction", "stock_value_difference"],
+		order_by="posting_datetime, creation",
+	):
+		row = ledger.setdefault((e.warehouse, e.item_code), frappe._dict(qty=0, value=0))
+		# A stock count sets the balance instead of moving stock, so it carries no quantity change.
+		counted = e.voucher_type == "Stock Reconciliation" and not e.actual_qty
+		row.qty = e.qty_after_transaction if counted else row.qty + e.actual_qty
+		row.value += e.stock_value_difference
+
+	bins = {
+		(b.warehouse, b.item_code): b
+		for b in frappe.get_all("Bin", fields=["item_code", "warehouse", "actual_qty", "stock_value"])
+	}
+	empty = frappe._dict(qty=0, value=0, actual_qty=0, stock_value=0)
+	rows = []
+	for key in sorted({*ledger, *(k for k, b in bins.items() if b.actual_qty or b.stock_value)}):
+		moved, held = ledger.get(key, empty), bins.get(key, empty)
+		rows.append(
+			frappe._dict(
+				warehouse=key[0],
+				item_code=key[1],
+				ledger_qty=moved.qty,
+				bin_qty=held.actual_qty,
+				qty_difference=flt(moved.qty - held.actual_qty, 3),
+				ledger_value=moved.value,
+				bin_value=held.stock_value,
+				value_difference=flt(moved.value - held.stock_value, 2),
+			)
+		)
 	return rows
 
 
