@@ -58,16 +58,19 @@ const SCENES = [
 	}],
 	["bom", "planner", async (p, say, id) => {
 		say("2. Each skid is a frame and a pump assembly, and each of those has its own parts.", "Standard multi-level bill of materials.");
-		await open(p, `/desk/bom/view/tree/${id.bom}`);
-		await wait(p, 2);
+		await open(p, "/desk/bom");
+		await p.evaluate((bom) => {
+			frappe.route_options = { bom };
+			frappe.set_route("Tree", "BOM");
+		}, id.bom);
+		await wait(p, 3);
 		for (const code of ["FRM-100", "PMP-100"]) {
-			const node = p.locator(".tree-link:visible", { hasText: code });
-			if (await node.count()) await click(p, node);
+			await click(p, p.locator(".tree-link:visible", { hasText: code }));
 			await wait(p, 2);
 		}
 		await wait(p, 6);
 	}],
-	["shortage", "planner", async (p, say, id) => {
+	["shortage", "buyer", async (p, say, id) => {
 		say("3. Planning compares the order with stock and finds two shortages.", "Need 200 kg steel, have 50. Need 10 seals, have 4.");
 		await open(p, form("material-request", id.request));
 		await wait(p, 3);
@@ -96,7 +99,7 @@ const SCENES = [
 		await wait(p, 3);
 		await click(p, p.locator(".page-actions .primary-action:visible", { hasText: "Submit" }));
 		await wait(p, 1.5);
-		await click(p, p.locator(".modal.show .btn-primary:visible"));
+		await click(p, p.locator(".modal.show").getByRole("button", { name: "Yes" }));
 		await p.locator(".modal.show", { hasText: "rejected" }).waitFor();
 		say("5. ERPNext refuses. The rejected steel never enters stock.", "");
 		await wait(p, 7);
@@ -150,7 +153,7 @@ const SCENES = [
 		await open(p, form("work-order", id.work));
 		await wait(p, 5);
 		say("10. The same user tries the sales order, with its prices, and is refused.", "The server returns 403, so the API is closed to them too.");
-		await open(p, form("sales-order", id.order));
+		await p.evaluate((order) => frappe.set_route("Form", "Sales Order", order), id.order);
 		await wait(p, 7);
 	}],
 	["accounts", "manager", async (p, say, id) => {
@@ -273,9 +276,16 @@ const browser = await chromium.launch();
 const id = await findRecords(browser);
 const wanted = SCENES.filter(([name]) => !process.argv[2] || name === process.argv[2]);
 const queue = [...wanted];
+const failed = [];
 await Promise.all([1, 2, 3].map(async () => {
-	for (let scene; (scene = queue.shift()); ) await record(browser, scene, id);
+	for (let scene; (scene = queue.shift()); ) {
+		await record(browser, scene, id).catch((error) => failed.push(`${scene[0]}: ${error.message.split("\n")[0]}`));
+	}
 }));
+if (failed.length) {
+	console.error(failed.join("\n"));
+	process.exit(1);
+}
 
 if (!process.argv[2]) {
 	const score = readFileSync(`${ROOT}/docs/BENCHMARKS.md`, "utf8").match(/\d+ of \d+ checks pass/)[0];
