@@ -42,6 +42,7 @@ def control_tower():
 	for name in frappe.get_list("Sales Order", {"docstatus": 1}, pluck="name", order_by="delivery_date", limit=50):
 		so = frappe.get_doc("Sales Order", name)
 		orders.append(summary(so, linked_records(so)))
+	orders.sort(key=lambda o: o["stage"] == "Delivered")  # stable, so due date still decides the rest
 	return {"orders": orders, "numbers": numbers(orders)}
 
 
@@ -262,7 +263,7 @@ def change_history(doc):
 	):
 		for field, old, new in json.loads(v.data).get("changed", []):
 			df = doc.meta.get_field(field)
-			if df and not df.hidden:
+			if df and not df.hidden and (flt(old) or flt(new) or f"{old or ''}{new or ''}".strip("0.")):
 				changes.append(
 					{
 						"field": _(df.label),

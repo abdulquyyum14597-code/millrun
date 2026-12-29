@@ -1,4 +1,4 @@
-"""The acceptance tests. They load the demo once, then check what ERPNext recorded.
+"""The acceptance tests. They check what ERPNext recorded for the loaded demo.
 Expected quantities are worked out by hand in docs/acceptance-tests.md."""
 
 import frappe
@@ -15,7 +15,8 @@ class TestOrderStory(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		if not frappe.db.exists("Sales Order", {"company": COMPANY}):
-			demo.run(password=frappe.generate_hash(length=20))
+			# Frappe keeps no change history during a test run, so the demo must be loaded before it.
+			raise RuntimeError("Run scripts/load_demo.sh first")
 		cls.delivered, cls.running, cls.short = frappe.get_all(
 			"Sales Order", {"company": COMPANY}, pluck="name", order_by="creation"
 		)

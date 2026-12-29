@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  demo-tests-and-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/install.sh
+      - run: bash scripts/load_demo.sh
+      - run: bash scripts/backup_restore.sh
+      # The clean install runs as its own job, so this one skips that line.
+      - run: python3 scripts/benchmark.py --skip-clean-install
+      - run: cat docs/BENCHMARKS.md >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p out
+          printf 'DB_ROOT_PASSWORD=%s\nADMIN_PASSWORD=%s\nDEMO_PASSWORD=%s\n' \
+            "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > docker/.env
+      - run: bash scripts/clean_install_test.sh "https://github.com/${{ github.repository }}" "${{ github.head_ref || github.ref_name }}"

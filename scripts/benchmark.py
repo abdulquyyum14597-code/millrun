@@ -185,7 +185,8 @@ def main():
 	api_access(Client("Administrator", ENV["ADMIN_PASSWORD"]), order)
 	speed(clients["manager"], order)
 	story_and_tests()
-	from_file("Clean `bench get-app` install", "clean_install.result", "Installs, tests pass")
+	if "--skip-clean-install" not in sys.argv:
+		from_file("Clean `bench get-app` install", "clean_install.result", "Installs, tests pass")
 	from_file("Backup restored to a second install", "restore.result", "Same counts and stock value")
 	sys.exit(0 if write_report() else 1)
 

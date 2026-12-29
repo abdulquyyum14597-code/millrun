@@ -9,7 +9,7 @@ frappe.pages["control-tower"].on_page_show = (wrapper) => show(wrapper);
 
 const esc = (v) => frappe.utils.escape_html(String(v ?? ""));
 const day = (v) => esc(frappe.datetime.str_to_user(v));
-const moment_of = (v) => esc(frappe.datetime.str_to_user(v.slice(0, 16)));
+const moment_of = (v) => esc(frappe.datetime.str_to_user(v.slice(0, 19)).slice(0, -3));
 const link = (doctype, name) => `<a href="${frappe.utils.get_form_link(doctype, name)}">${esc(name)}</a>`;
 
 async function show(wrapper) {
