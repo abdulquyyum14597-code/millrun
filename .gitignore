@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.env
+private/
+AUTO-CONTEXT.md
+out/
+node_modules/
