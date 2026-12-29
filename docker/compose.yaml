@@ -1,6 +1,6 @@
 # Adapted from frappe_docker's pwd.yml (MIT). Single host, one site.
 x-app: &app
-  image: millrun:v16.64.1
+  image: ${IMAGE:-millrun:v16.64.1}
   restart: on-failure
   volumes:
     - sites:/home/frappe/frappe-bench/sites
@@ -32,6 +32,8 @@ services:
         bench set-config -g redis_queue redis://redis-queue:6379
         bench set-config -g redis_socketio redis://redis-queue:6379
         bench set-config -gp socketio_port 9000
+        bench set-config -g webserver_host backend
+        bench set-config -gp webserver_port 8000
 
   frontend:
     <<: *app
@@ -69,7 +71,7 @@ services:
     volumes:
       - db:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test: ["CMD-SHELL", 'mariadb -h127.0.0.1 -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1"']
       interval: 3s
       retries: 40
 

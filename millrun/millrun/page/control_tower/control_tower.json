@@ -1,0 +1,21 @@
+{
+ "creation": "2026-12-29 12:00:00",
+ "docstatus": 0,
+ "doctype": "Page",
+ "icon": "factory",
+ "modified": "2026-12-29 12:00:00",
+ "modified_by": "Administrator",
+ "module": "Millrun",
+ "name": "control-tower",
+ "owner": "Administrator",
+ "page_name": "control-tower",
+ "roles": [
+  { "role": "Sales User" },
+  { "role": "Sales Manager" },
+  { "role": "Manufacturing Manager" },
+  { "role": "System Manager" }
+ ],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "Control Tower"
+}

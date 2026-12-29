@@ -1,0 +1,108 @@
+/* Colours come from the shop: machine paint green, amber for waiting, red reject tag. */
+.mr {
+	--mr-go: #1f6f54;
+	--mr-wait: #9a6200;
+	--mr-stop: #b3261e;
+	--mr-stop-bg: #fdf0ee;
+	--mr-rail: #c9d1d0;
+	padding: 24px 28px 48px;
+	color: var(--text-color);
+}
+[data-theme="dark"] .mr {
+	--mr-go: #5fc39d;
+	--mr-wait: #e0a63a;
+	--mr-stop: #ff8a7e;
+	--mr-stop-bg: #3a1f1d;
+	--mr-rail: #4a5452;
+}
+.mr small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+.mr a:focus-visible { outline: 2px solid var(--mr-go); outline-offset: 2px; }
+.mr ol, .mr ul { list-style: none; margin: 0; padding: 0; }
+.mr-empty { padding: 48px 0; color: var(--text-muted); }
+
+.mr-figures { display: flex; flex-wrap: wrap; gap: 20px 48px; margin: 0 0 28px; }
+.mr-figures div { display: flex; flex-direction: column-reverse; }
+.mr-figures dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.2; }
+.mr-figures dt { font-weight: 400; font-size: 13px; color: var(--text-muted); }
+.mr-figures .wait dd { color: var(--mr-wait); }
+.mr-figures .stop dd { color: var(--mr-stop); }
+.mr-figures .good dd { color: var(--mr-go); }
+
+.mr-order {
+	display: grid;
+	grid-template-columns: minmax(170px, 1fr) minmax(420px, 2.4fr) minmax(210px, 1.3fr);
+	gap: 28px;
+	align-items: center;
+	padding: 20px 0;
+	border-top: 1px solid var(--border-color);
+	color: inherit;
+}
+.mr-order:hover { text-decoration: none; background: var(--subtle-fg); }
+.mr-stops { display: grid; grid-template-columns: repeat(6, 1fr); }
+.mr-stops li { position: relative; padding-top: 22px; text-align: center; font-size: 12px; color: var(--text-muted); }
+.mr-stops li::before {
+	content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 4px; background: var(--mr-rail);
+}
+.mr-stops li:first-child::before { display: none; }
+.mr-stops li::after {
+	content: ""; position: absolute; top: 0; left: calc(50% - 8px); width: 16px; height: 16px;
+	border-radius: 50%; border: 4px solid var(--mr-rail); background: var(--fg-color);
+}
+.mr-stops .done { color: var(--text-color); }
+.mr-stops .done::before { background: var(--mr-go); }
+.mr-stops .done::after { border-color: var(--mr-go); background: var(--mr-go); }
+.mr-stops .now::after { border-color: var(--mr-go); }
+.mr-stops .wait::after { border-color: var(--mr-wait); }
+.mr-stops .now, .mr-stops .wait { color: var(--text-color); font-weight: 600; }
+
+.mr-head h2 { font-size: 26px; margin: 6px 0 4px; }
+.mr-head p { max-width: 75ch; margin-bottom: 28px; }
+.mr-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 56px; }
+.mr-cols h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+
+.mr-route > li { position: relative; padding: 0 0 26px 38px; }
+.mr-route > li::before {
+	content: ""; position: absolute; left: 8px; top: 8px; bottom: -8px; width: 4px; background: var(--mr-rail);
+}
+.mr-route > li:last-child::before { display: none; }
+.mr-route > li::after {
+	content: ""; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%;
+	border: 4px solid var(--mr-rail); background: var(--fg-color);
+}
+.mr-route > .done::before { background: var(--mr-go); }
+.mr-route > .done::after { border-color: var(--mr-go); background: var(--mr-go); }
+.mr-route > .now::after { border-color: var(--mr-go); }
+.mr-record {
+	display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 16px;
+	padding: 8px 0; border-bottom: 1px solid var(--border-color);
+}
+.mr-record > div { min-width: 0; overflow-wrap: anywhere; }
+.mr-record a { font-weight: 500; }
+.mr-status { font-size: 12px; white-space: nowrap; padding-top: 2px; }
+.mr-hidden { color: var(--text-muted); margin: 6px 0 0; }
+
+/* The rejected delivery leaves the line and stops at a tag. */
+.mr-branch {
+	position: relative; margin: 4px 0 14px; padding: 12px 16px 6px;
+	background: var(--mr-stop-bg); border-left: 4px solid var(--mr-stop);
+}
+.mr-branch::before {
+	content: ""; position: absolute; left: -30px; top: 20px; width: 26px; height: 4px; background: var(--mr-stop);
+}
+.mr-branch b, .mr-branch .mr-status { color: var(--mr-stop); }
+.mr-branch .mr-record:last-child { border: 0; }
+
+.mr aside section { margin-bottom: 36px; }
+.mr-trace p { margin-bottom: 8px; line-height: 1.9; }
+.mr-trace p a { white-space: nowrap; margin-right: 8px; }
+.mr-trace ul { padding-left: 18px; border-left: 2px solid var(--mr-rail); }
+.mr-trace li { padding: 5px 0; }
+.mr-history li { padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+.mr-history span { display: block; }
+.mr-history del { color: var(--text-muted); }
+.mr-history ins { text-decoration: none; font-weight: 600; }
+
+@media (max-width: 991px) {
+	.mr { padding: 16px; }
+	.mr-order, .mr-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}

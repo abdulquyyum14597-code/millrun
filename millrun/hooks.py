@@ -7,8 +7,16 @@ app_license = "gpl-3.0"
 
 required_apps = ["frappe/erpnext"]
 
-after_install = "millrun.setup.apply"
+after_install = "millrun.setup.after_install"
 after_migrate = "millrun.setup.apply"
+
+add_to_apps_screen = [
+	{
+		"name": "millrun",
+		"title": "Millrun",
+		"route": "/desk/control-tower",
+	}
+]
 
 doc_events = {
 	"Quality Inspection": {"on_submit": "millrun.quality.open_non_conformance"},
