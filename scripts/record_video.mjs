@@ -4,11 +4,12 @@
 // Needs ffmpeg, ttyd and the Inter font, plus: npm i --prefix out playwright && npx --prefix out playwright install chromium
 // Usage: node scripts/record_video.mjs [scene ...]   Records those scenes, or all, then joins out/video/walkthrough.mp4
 // Order matters once: "tests" and "restore" need the demo as loaded, "delivery" adds a failed delivery to it.
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = createRequire(`${ROOT}/out/`)("playwright");
@@ -236,8 +237,15 @@ const SCENES = {
 		say("The shop-floor user can open a work order", "Signed in as the operator.");
 		await open(p, MAIN + form("work-order", id.work));
 		await wait(p, 4);
-		say("The same user is refused the sales order", "Sales orders show customers and prices.");
-		await p.evaluate((order) => frappe.set_route("Form", "Sales Order", order), id.order);
+		say("The same user asks for the sales order", "Sales orders show customers and prices.");
+		await p.evaluate((name) => {
+			frappe.call({ method: "frappe.client.get", args: { doctype: "Sales Order", name } }).catch(() => {});
+		}, id.order);
+		const message = p.locator(".modal.show .modal-content", { hasText: "No permission for Sales Order" });
+		await message.waitFor();
+		await wait(p, 1);
+		await zoom(message, 1.6);
+		say("ERPNext refuses: no permission for Sales Order", "The operator's role has no right to that record type.");
 		await wait(p, 6);
 	}],
 	api: [null, null, async (p, { say, zoom }, id) => {
@@ -300,12 +308,12 @@ const SCENES = {
 			<tr><td class="tag">Files</td><td>Public and private attachments</td></tr>
 			<tr><td class="tag">Custom app</td><td>Built into the image from this Git commit</td></tr>
 			<tr><td class="tag">Key</td><td>The original encryption key, so saved passwords still work</td></tr></table>
-			<p style="margin-top:18px">The second site has its own containers, database and volumes. It shares nothing with the first.</p>`);
+			<p style="margin-top:18px">The second site has its own containers, database and volumes. Both run on the same computer here.</p>`);
 		say("Both sites use the same pinned versions", "ERPNext v16.64.1 and MariaDB 11.8, set in Git.");
 		await run("cat docker/Dockerfile; grep -n 'image:' docker/compose.yaml; git log -1 --format='App commit: %h %s'");
 		await wait(p, 6);
-		say("One command backs up, restores and compares", "Shown at 8 times normal speed while it works.");
-		speed(8);
+		say("One command backs up, restores and compares", "Shown at 4 times normal speed while it works.");
+		speed(4);
 		const output = await run("clear; KEEP=1 bash scripts/backup_restore.sh", 420);
 		speed(1);
 		if (!output.includes("Restore matches")) throw new Error(`Restore failed: ${output}`);
@@ -358,7 +366,8 @@ const SCENES = {
 
 // --- Capture and edit ---
 
-const ffmpeg = (...args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
+// Not the sync version: it would freeze the scene being filmed next to this one.
+const ffmpeg = (...args) => promisify(execFile)("ffmpeg", ["-y", "-loglevel", "error", ...args]);
 const ENCODE = ["-r", String(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p"];
 
 const band = (chapter, { title, note, fast }) => `
@@ -516,7 +525,7 @@ async function record(browser, name, id) {
 	frameList(`${dir}/bands.txt`, stills, length);
 	const points = [{ at: 0, z: 1, x: 0.5, y: 0.5 }, ...zooms.map((z) => ({ ...z, at: clock(z.at) }))];
 	const move = `zoompan=z='${eased(points, "z")}':x='clip(iw*(${eased(points, "x")})-iw/zoom/2,0,iw-iw/zoom)':y='clip(ih*(${eased(points, "y")})-ih/zoom/2,0,ih-ih/zoom)':d=1:fps=${FPS}:s=${OUT_W}x${OUT_H}`;
-	ffmpeg("-f", "concat", "-safe", "0", "-i", `${dir}/frames.txt`, "-f", "concat", "-safe", "0", "-i", `${dir}/bands.txt`,
+	await ffmpeg("-f", "concat", "-safe", "0", "-i", `${dir}/frames.txt`, "-f", "concat", "-safe", "0", "-i", `${dir}/bands.txt`,
 		"-filter_complex", `[0]fps=${FPS},scale=${W * SCALE}:${H * SCALE},${move},fade=t=in:d=0.3,fade=t=out:st=${(length - 0.3).toFixed(2)}:d=0.3,setsar=1[a];[1]fps=${FPS},scale=${OUT_W}:${BAND},setsar=1[b];[a][b]vstack`,
 		"-t", length.toFixed(2), ...ENCODE, `${OUT}/${name}.mp4`);
 	console.log(name, `${length.toFixed(0)}s, ${kept.length} frames`);
@@ -527,7 +536,7 @@ async function makeCard(browser, name, seconds, html) {
 	await p.setContent(html);
 	await p.screenshot({ path: `${OUT}/${name}.png` });
 	await p.close();
-	ffmpeg("-loop", "1", "-i", `${OUT}/${name}.png`, "-vf", `fade=t=in:d=0.3,fade=t=out:st=${seconds - 0.3}:d=0.3`, "-t", String(seconds), ...ENCODE, `${OUT}/${name}.mp4`);
+	await ffmpeg("-loop", "1", "-i", `${OUT}/${name}.png`, "-vf", `fade=t=in:d=0.3,fade=t=out:st=${seconds - 0.3}:d=0.3`, "-t", String(seconds), ...ENCODE, `${OUT}/${name}.mp4`);
 }
 
 const seconds = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]));
@@ -574,7 +583,7 @@ try {
 			}
 		}
 		writeFileSync(`${OUT}/all.txt`, [...parts, "finish"].map((n) => `file '${OUT}/${n}.mp4'`).join("\n"));
-		ffmpeg("-f", "concat", "-safe", "0", "-i", `${OUT}/all.txt`, "-c", "copy", "-movflags", "+faststart", `${OUT}/walkthrough.mp4`);
+		await ffmpeg("-f", "concat", "-safe", "0", "-i", `${OUT}/all.txt`, "-c", "copy", "-movflags", "+faststart", `${OUT}/walkthrough.mp4`);
 		writeFileSync(`${OUT}/chapters.txt`, `${times.join("\n")}\n`);
 		console.log(times.join("\n"));
 	}
