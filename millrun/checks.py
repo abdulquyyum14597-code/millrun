@@ -1,5 +1,7 @@
 """Numbers that must be identical before a backup and after a restore."""
 
+import hashlib
+
 import frappe
 
 MODULES = (
@@ -22,4 +24,20 @@ def fingerprint():
 	)
 	counts = {d: frappe.db.count(d) for d in [*doctypes, "User", "Version", "Custom Field", "Custom DocPerm"]}
 	value, difference = differences()
-	return {"records": {d: n for d, n in counts.items() if n}, "stock_value": value, "stock_difference": difference}
+	return {
+		"apps": {app: frappe.get_attr(f"{app}.__version__") for app in frappe.get_installed_apps()},
+		"records": {d: n for d, n in counts.items() if n},
+		"files": file_hashes(),
+		"stock_value": value,
+		"stock_difference": difference,
+	}
+
+
+def file_hashes():
+	"""Hash what is on disk, so a file that is listed but missing or damaged is caught."""
+	hashes = {}
+	for name in frappe.get_all("File", {"is_folder": 0, "file_url": ("like", "%/files/%")}, pluck="name", order_by="name"):
+		file = frappe.get_doc("File", name)
+		with open(file.get_full_path(), "rb") as content:
+			hashes[file.file_url] = hashlib.sha256(content.read()).hexdigest()
+	return hashes

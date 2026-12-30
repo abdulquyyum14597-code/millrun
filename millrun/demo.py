@@ -284,7 +284,8 @@ def delivered_order():
 	receive(orders[SEAL], SEAL, reading=45.01)
 	refused = receive(orders[STEEL], STEEL, reading=231, batch="HEAT-7731")
 	resolve(refused)
-	receive(orders[STEEL], STEEL, reading=302, batch="HEAT-7804")
+	passed = receive(orders[STEEL], STEEL, reading=302, batch="HEAT-7804")
+	attach_files(passed)
 	build(plan)
 	deliver(so)
 	return so
@@ -306,6 +307,31 @@ def order_short_of_material():
 	so = sell("Bayline Water Utility", 4, days=35)
 	plan_order(so)
 	return so
+
+
+def failed_delivery():
+	"""Finish order two, then fail its pressure test. Separate from run(): the tests expect that order unfinished."""
+	from erpnext.exceptions import QualityInspectionRejectedError
+	from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note
+
+	so = frappe.get_all("Sales Order", {"company": COMPANY}, pluck="name", order_by="creation")[1]
+	plan = frappe.db.get_value("Production Plan Item", {"sales_order": so}, "parent")
+	move_stock(frappe.db.get_value("Work Order", {"production_plan": plan, "production_item": SKID}), "Manufacture")
+	with as_user("stores"):
+		note = make_delivery_note(so)
+		note.insert()
+	inspection = inspect(note, "Outgoing", 12.1)
+	with as_user("stores"):
+		note.reload()
+		frappe.db.savepoint("delivery")
+		try:
+			note.submit()
+		except QualityInspectionRejectedError:
+			frappe.db.rollback(save_point="delivery")
+		else:
+			frappe.throw("A failed pressure test did not stop the delivery.")
+	frappe.db.commit()
+	return {"delivery": note.name, "inspection": inspection}
 
 
 # One function for each job
@@ -449,6 +475,22 @@ def resolve(inspection):
 		report.preventive_action = "Mill certificate to be checked before the truck is unloaded."
 		report.status = "Resolved"
 		report.save()
+
+
+def attach_files(inspection):
+	"""One private and one public file, so a restore has both kinds to bring back."""
+	for name, doctype, record, private, text in (
+		("HEAT-7804-mill-certificate.txt", "Quality Inspection", inspection, 1, "Heat 7804. Yield strength 302 MPa."),
+		("PSK-100-data-sheet.txt", "Item", SKID, 0, "Transfer Pump Skid 7.5 kW. Test pressure 16 to 20 bar."),
+	):
+		insert(
+			"File",
+			file_name=name,
+			attached_to_doctype=doctype,
+			attached_to_name=record,
+			is_private=private,
+			content=f"SYNTHETIC DEMO FILE\n{text}\n",
+		)
 
 
 def build(plan_name, finish_skids=True):
