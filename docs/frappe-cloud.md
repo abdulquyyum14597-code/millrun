@@ -11,7 +11,13 @@ Frappe Cloud installs custom apps from GitHub onto a private bench group. I have
 5. Run the setup wizard. Skip `load_demo.sh` unless the site is for demonstration.
 6. Create users and give them roles. Shop Floor Operator comes with the app.
 
-A plan that allows custom apps is a recurring cost. Check the current price on Frappe Cloud before ordering.
+## Plan and cost
+
+Custom apps need a private bench group, and [Frappe's documentation](https://docs.frappe.io/cloud/benches) allows one only for sites on the USD 25 a month plan or higher. The bench group itself is not billed, only the sites on it. A trial account cannot use one.
+
+The same plan includes [daily offsite backups](https://docs.frappe.io/cloud/sites/backups) of the database, files and site configuration. Frappe keeps 7 daily, 4 weekly, 12 monthly and 10 yearly copies.
+
+A second site for testing is billed as another site. Checked on 31 December 2026 against the documentation, not on a live account. Confirm the price and tax at checkout.
 
 ## What Frappe Cloud looks for
 
