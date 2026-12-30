@@ -4,7 +4,9 @@
 
 A working ERPNext v16 manufacturing demo. It follows one order for five pump skids from the sale to the delivery, through planning, buying, a failed inspection, production and shipping. The company and all its data are made up. The records are real ERPNext documents, created through ERPNext's own logic by a different user for each job.
 
-**[Watch the 4-minute walkthrough](https://abdulquyyum14597-code.github.io/millrun/walkthrough.mp4)**
+**[Watch the acceptance walkthrough](https://abdulquyyum14597-code.github.io/millrun/acceptance.mp4)** (7 minutes): all 15 tests run live, failed inspections block a receipt and a delivery, a restricted user is refused, and a backup is restored to a second Docker site.
+
+**[Watch the 4-minute order story](https://abdulquyyum14597-code.github.io/millrun/walkthrough.mp4)**: one order from sale to delivery.
 
 [![One order followed through every stage, with a rejected steel delivery branching off the line](docs/images/order-thread.png)](https://abdulquyyum14597-code.github.io/millrun/walkthrough.mp4)
 
